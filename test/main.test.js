@@ -294,14 +294,16 @@ describe('workers deploy comment', { concurrency: false }, () => {
       pulls: [mergedPull()],
     });
     const body = writtenBody(env.calls).args.body;
-    assert.ok(body.startsWith(marker({
+    const markerLine = marker({
       name,
       runId: 145859764416,
       status: 'completed',
       externalId: EXTERNAL_ID,
-    })));
+    });
+    assert.ok(body.startsWith(markerLine));
+    assert.ok(markerLine.includes('Workers%20%22Builds%22'));
+    assert.equal(markerLine.includes('"Builds"'), false);
     assert.ok(body.includes('## ✅ Ship'));
-    assert.equal(body.includes('Workers "Builds"'), false);
     assert.ok(body.includes('| Build | [Workers "Builds"](' + DETAILS_URL + ') |'));
   });
 

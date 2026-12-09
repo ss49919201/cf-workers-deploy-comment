@@ -1,0 +1,57 @@
+name: Cloudflare Workers deploy comment
+description: Comment the production Workers Builds result on the merged pull request
+author: ss49919201
+
+branding:
+  icon: message-square
+  color: orange
+
+inputs:
+  github-token:
+    description: Token used to read pull requests and write comments
+    default: ${{ github.token }}
+  branch:
+    description: Production branch. Defaults to the repository default branch.
+    default: ${{ github.event.repository.default_branch }}
+  app-slug:
+    description: Substring that must appear in the check run app slug
+    default: cloudflare-workers-and-pages
+  check-name:
+    description: Regular expression matched against the check run name. Empty matches every name.
+    default: ''
+  comment-mode:
+    description: '`update` keeps one comment per check name. `create` posts a new comment each time.'
+    default: update
+  header:
+    description: Comment heading
+    default: Production deploy
+
+outputs:
+  pr-number:
+    description: Pull request that received the comment. Empty when skipped.
+    value: ${{ steps.comment.outputs.pr-number }}
+  comment-id:
+    description: Comment that was created or updated. Empty when skipped.
+    value: ${{ steps.comment.outputs.comment-id }}
+  skipped:
+    description: Reason the action did nothing. Empty when a comment was written.
+    value: ${{ steps.comment.outputs.skipped }}
+
+runs:
+  using: composite
+  steps:
+    - name: Comment on the pull request
+      id: comment
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_APP_SLUG: ${{ inputs.app-slug }}
+        INPUT_CHECK_NAME: ${{ inputs.check-name }}
+        INPUT_COMMENT_MODE: ${{ inputs.comment-mode }}
+        INPUT_HEADER: ${{ inputs.header }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const { run } = require(process.env.ACTION_PATH + '/src/main.js');
+          await run({ github, context, core });
