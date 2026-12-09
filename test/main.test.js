@@ -307,6 +307,17 @@ describe('workers deploy comment', { concurrency: false }, () => {
     assert.ok(body.includes('| Build | [Workers "Builds"](' + DETAILS_URL + ') |'));
   });
 
+  it('places a multi-line header on one heading line', async () => {
+    const env = await execute({
+      inputs: { INPUT_HEADER: 'Production\ndeploy' },
+      payload: { check_run: checkRun() },
+      pulls: [mergedPull()],
+    });
+    const body = writtenBody(env.calls).args.body;
+    assert.ok(body.includes('## ✅ Production deploy'));
+    assert.equal(body.includes('## ✅ Production\n'), false);
+  });
+
   it('picks an icon from the conclusion, and a pending icon before completion', async () => {
     const cases = [
       [{ status: 'completed', conclusion: 'success' }, '✅'],

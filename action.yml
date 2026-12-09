@@ -55,3 +55,4 @@ runs:
         script: |
           const { run } = require(process.env.ACTION_PATH + '/src/main.js');
           await run({ github, context, core });
+          return null;

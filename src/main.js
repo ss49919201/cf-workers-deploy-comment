@@ -14,13 +14,19 @@ const ICONS = {
 
 const MARKER_RE = /<!-- workers-deploy-comment name="([^"]*)" run-id="([^"]*)" status="([^"]*)"(?: external-id="([^"]*)")? -->/;
 
+function envValue(name) {
+  const value = process.env[name];
+  if (value === undefined) return '';
+  return value;
+}
+
 function readInputs() {
   return {
-    branch: process.env.INPUT_BRANCH || '',
-    appSlug: process.env.INPUT_APP_SLUG || '',
-    checkName: process.env.INPUT_CHECK_NAME || '',
-    commentMode: process.env.INPUT_COMMENT_MODE || '',
-    header: process.env.INPUT_HEADER || '',
+    branch: envValue('INPUT_BRANCH'),
+    appSlug: envValue('INPUT_APP_SLUG'),
+    checkName: envValue('INPUT_CHECK_NAME'),
+    commentMode: envValue('INPUT_COMMENT_MODE'),
+    header: envValue('INPUT_HEADER'),
   };
 }
 
@@ -35,8 +41,9 @@ function tableCell(value) {
 
 function markerLine(checkRun) {
   const externalId = encodeURIComponent(checkRun.external_id || '');
+  const name = encodeURIComponent(checkRun.name || '');
   return '<!-- workers-deploy-comment'
-    + ' name="' + encodeURIComponent(checkRun.name) + '"'
+    + ' name="' + name + '"'
     + ' run-id="' + checkRun.id + '"'
     + ' status="' + checkRun.status + '"'
     + ' external-id="' + externalId + '" -->';
@@ -53,7 +60,7 @@ function renderBody({ owner, repo, checkRun, header }) {
   return [
     markerLine(checkRun),
     '',
-    '## ' + iconFor(checkRun) + ' ' + header,
+    '## ' + iconFor(checkRun) + ' ' + tableCell(header),
     '',
     '| | |',
     '| --- | --- |',
@@ -70,7 +77,7 @@ function skipReason(checkRun, inputs, namePattern) {
   const headBranch = suite ? suite.head_branch : undefined;
   if (headBranch !== inputs.branch) return 'branch';
   const app = checkRun.app;
-  const slug = app && app.slug ? app.slug : '';
+  const slug = app && typeof app.slug === 'string' ? app.slug : '';
   if (!slug.includes(inputs.appSlug)) return 'app-slug';
   if (namePattern && !namePattern.test(checkRun.name || '')) return 'check-name';
   return '';
@@ -212,7 +219,7 @@ async function run({ github, context, core }) {
   const body = renderBody({ owner, repo, checkRun, header: inputs.header });
   if (inputs.commentMode === 'update') {
     const comments = await listComments(github, owner, repo, pr.number);
-    const existing = newestMatch(comments, checkRun.name);
+    const existing = newestMatch(comments, checkRun.name || '');
     if (existing && isStale(existing.marker, checkRun)) {
       finishSkip(core, 'stale-event');
       return;
