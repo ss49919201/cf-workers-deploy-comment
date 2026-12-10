@@ -114,7 +114,7 @@ The table under the heading shows the first 7 characters of the commit SHA, the 
 
 ## Token
 
-The action uses the built-in `GITHUB_TOKEN` only. It does not call the Cloudflare API and it does not read another secret. Grant `pull-requests: write` so the token can create and update the comment. The sample also grants `contents: read`. The sample job does not check out the repository. GitHub loads `src/main.js` from the action directory.
+The action uses the built-in `GITHUB_TOKEN` only. It does not call the Cloudflare API and it does not read another secret. Grant `pull-requests: write` so the token can create and update the comment. The sample also grants `contents: read`. The sample job does not check out the repository. GitHub runs this action on Node.js 24 from the committed `dist/index.js`.
 
 ## Troubleshooting
 

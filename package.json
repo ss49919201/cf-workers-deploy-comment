@@ -1,0 +1,23 @@
+{
+  "name": "cf-workers-deploy-comment",
+  "private": true,
+  "packageManager": "pnpm@10.33.4",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/main.test.ts",
+    "build": "ncc build src/index.ts -o dist --license licenses.txt"
+  },
+  "dependencies": {
+    "@actions/core": "3.0.1",
+    "@actions/github": "9.1.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@vercel/ncc": "0.45.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
