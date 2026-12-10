@@ -61,6 +61,9 @@ func TestFromCheckRunComments(t *testing.T) {
 	if !strings.Contains(body, "Workers%20Builds%3A%20rss-reader") {
 		t.Fatalf("marker missing:\n%s", body)
 	}
+	if !strings.Contains(body, `external-id="697e0b97-4c12-404d-bcd7-108758550395"`) {
+		t.Fatalf("external id missing:\n%s", body)
+	}
 }
 
 func TestFromCheckRunSkipsAnotherBranch(t *testing.T) {
@@ -99,6 +102,30 @@ func TestRejectsBadModeAndToken(t *testing.T) {
 	)
 	if err == nil || !strings.Contains(err.Error(), "GITHUB_TOKEN") {
 		t.Fatalf("error %v", err)
+	}
+}
+
+func TestWaitRejectsMissingRepositoryBeforePolling(t *testing.T) {
+	called := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+		http.Error(w, "should not be called", http.StatusInternalServerError)
+	}))
+	defer srv.Close()
+	t.Setenv("GITHUB_TOKEN", "token")
+	t.Setenv("GITHUB_REPOSITORY", "")
+	t.Setenv("CLOUDFLARE_API_TOKEN", "cf-token")
+	t.Setenv("CLOUDFLARE_ACCOUNT_ID", "acct")
+	err := run(t, &bytes.Buffer{}, "wait",
+		"--worker", "rss-reader",
+		"--sha", sha,
+		"--timeout", "1s",
+		"--interval", "1s",
+		"--cloudflare-api-url", srv.URL,
+		"--github-api-url", srv.URL+"/",
+	)
+	if err == nil || !strings.Contains(err.Error(), "GITHUB_REPOSITORY") || called {
+		t.Fatalf("error %v called %v", err, called)
 	}
 }
 

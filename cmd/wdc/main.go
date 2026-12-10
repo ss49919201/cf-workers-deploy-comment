@@ -187,6 +187,14 @@ func runWait(ctx context.Context, cmd *cli.Command) error {
 	if err := result.RejectSurroundingSpace("cloudflare-api-url", cmd.String("cloudflare-api-url")); err != nil {
 		return err
 	}
+	owner, repoName, err := repository(os.Getenv("GITHUB_REPOSITORY"), "", "")
+	if err != nil {
+		return err
+	}
+	gh, err := report.NewGitHub(token, cmd.String("github-api-url"))
+	if err != nil {
+		return err
+	}
 	build, err := cloudflare.Wait(ctx, &cloudflare.Client{
 		BaseURL:   cmd.String("cloudflare-api-url"),
 		AccountID: os.Getenv("CLOUDFLARE_ACCOUNT_ID"),
@@ -198,14 +206,6 @@ func runWait(ctx context.Context, cmd *cli.Command) error {
 		Timeout:  cmd.Duration("timeout"),
 		Interval: cmd.Duration("interval"),
 	})
-	if err != nil {
-		return err
-	}
-	owner, repoName, err := repository(os.Getenv("GITHUB_REPOSITORY"), "", "")
-	if err != nil {
-		return err
-	}
-	gh, err := report.NewGitHub(token, cmd.String("github-api-url"))
 	if err != nil {
 		return err
 	}

@@ -150,6 +150,7 @@ func TestUpsertBehavior(t *testing.T) {
 	const markerCompleted = `<!-- workers-deploy-comment name="Workers%20Builds%3A%20rss-reader" run-id="145859764416" status="completed" external-id="697e0b97-4c12-404d-bcd7-108758550395" -->`
 	const markerOtherBuild = `<!-- workers-deploy-comment name="Workers%20Builds%3A%20rss-reader" run-id="100" status="completed" external-id="other-build" -->`
 	const markerStopped = `<!-- workers-deploy-comment name="Workers%20Builds%3A%20rss-reader" run-id="9" status="stopped" external-id="697e0b97-4c12-404d-bcd7-108758550395" -->`
+	const markerOtherName = `<!-- workers-deploy-comment name="Workers%20Builds%3A%20other" run-id="99" status="completed" external-id="zzz" -->`
 
 	tests := []struct {
 		name     string
@@ -161,6 +162,7 @@ func TestUpsertBehavior(t *testing.T) {
 		wantOp   string
 		wantID   int
 		wantPR   int
+		wantBody string
 	}{
 		{
 			name:   "create when update has no marker",
@@ -204,14 +206,19 @@ func TestUpsertBehavior(t *testing.T) {
 			wantID: 501,
 		},
 		{
-			name:     "updates the newest marker for the name",
-			mode:     "update",
-			build:    finishedBuild(t, "12", "success", "Workers Builds: rss-reader", ""),
-			pulls:    []any{pullJSON(149, sha)},
-			comments: []any{commentJSON(30, markerInProgress, "2026-12-05T02:00:00Z"), commentJSON(20, markerOtherBuild, "2026-12-05T01:00:00Z")},
+			name:  "updates the newest marker for the name",
+			mode:  "update",
+			build: finishedBuild(t, "12", "success", "Workers Builds: rss-reader", ""),
+			pulls: []any{pullJSON(149, sha)},
+			comments: []any{
+				commentJSON(30, markerInProgress, "2026-12-05T02:00:00Z"),
+				commentJSON(20, markerOtherBuild, "2026-12-05T01:00:00Z"),
+				commentJSON(40, markerOtherName, "2026-12-05T03:00:00Z"),
+			},
 			wantOp:   http.MethodPatch,
 			wantID:   30,
 			wantPR:   149,
+			wantBody: `run-id="12"`,
 		},
 		{
 			name:     "does not regress a finished comment for the same run",
@@ -263,6 +270,7 @@ func TestUpsertBehavior(t *testing.T) {
 			var op string
 			var issue int
 			var commentID int
+			var body string
 			gh, _ := githubServer(t, func(w http.ResponseWriter, r *http.Request) {
 				switch {
 				case strings.Contains(r.URL.Path, "/pulls"):
@@ -272,10 +280,12 @@ func TestUpsertBehavior(t *testing.T) {
 				case r.Method == http.MethodPost:
 					op = r.Method
 					issue = lastInt(r.URL.Path)
+					body = readBody(t, r)
 					writeJSON(w, map[string]any{"id": 501})
 				case r.Method == http.MethodPatch:
 					op = r.Method
 					commentID = lastInt(r.URL.Path)
+					body = readBody(t, r)
 					writeJSON(w, map[string]any{"id": commentID})
 				default:
 					http.NotFound(w, r)
@@ -299,6 +309,9 @@ func TestUpsertBehavior(t *testing.T) {
 			}
 			if tt.wantOp == http.MethodPatch && commentID != tt.wantID {
 				t.Fatalf("patched %d", commentID)
+			}
+			if tt.wantBody != "" && !strings.Contains(body, tt.wantBody) {
+				t.Fatalf("body missing %s\n%s", tt.wantBody, body)
 			}
 		})
 	}

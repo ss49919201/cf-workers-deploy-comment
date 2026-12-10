@@ -56,8 +56,12 @@ type Written struct {
 }
 
 // NewGitHub builds a client. baseURL empty uses https://api.github.com/.
+// Requests time out after 30 seconds.
 func NewGitHub(token, baseURL string) (*github.Client, error) {
-	opts := []github.ClientOptionsFunc{github.WithAuthToken(token)}
+	opts := []github.ClientOptionsFunc{
+		github.WithAuthToken(token),
+		github.WithTimeout(30 * time.Second),
+	}
 	if baseURL != "" {
 		opts = append(opts, github.WithURLs(&baseURL, nil))
 	}

@@ -8,7 +8,7 @@ Comment on results of Cloudflare Workers deployment build in pull request.
 
 `wdc from-check-run` reads the `check_run` payload at `GITHUB_EVENT_PATH`. It needs `GITHUB_TOKEN`. It does not call Cloudflare.
 
-`wdc wait --worker <name-or-tag> --sha <commit> --timeout 15m` polls the Workers Builds API, comments, and exits non-zero unless the build outcome is `success`. It needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GITHUB_TOKEN`, and `GITHUB_REPOSITORY`.
+`wdc wait --worker <name-or-tag> --sha <commit> --timeout 15m` polls the Workers Builds API, comments, and exits non-zero unless the build outcome is `success`. It needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GITHUB_TOKEN`, and `GITHUB_REPOSITORY`. Set `--branch` when the commit was built on more than one branch. An empty `--branch` is an error in that case.
 
 Both commands write the same hidden marker as the JavaScript action:
 

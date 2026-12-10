@@ -85,6 +85,10 @@ func (c *Client) get(ctx context.Context, path string, query url.Values) (envelo
 		return envelope{}, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		var env envelope
+		if json.Unmarshal(body, &env) == nil && len(env.Errors) > 0 && env.Errors[0].Message != "" {
+			return envelope{}, fmt.Errorf("cloudflare %s: status %d: %s", path, resp.StatusCode, env.Errors[0].Message)
+		}
 		return envelope{}, fmt.Errorf("cloudflare %s: status %d", path, resp.StatusCode)
 	}
 	var env envelope

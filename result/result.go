@@ -300,10 +300,20 @@ func New(commit CommitSHA, worker WorkerName, buildURL string, runID RunID, exte
 	if runID.empty() {
 		return BuildResult{}, errors.New("run id is missing")
 	}
-	switch state.(type) {
-	case Pending, Finished:
+	switch state := state.(type) {
+	case Pending:
+		if state.status == "" {
+			return BuildResult{}, errors.New("pending status is missing")
+		}
+	case Finished:
+		if state.outcome.empty() {
+			return BuildResult{}, errors.New("finished build requires an outcome")
+		}
 	default:
 		return BuildResult{}, errors.New("build state is missing")
+	}
+	if _, err := ParseBuildURL(buildURL); err != nil {
+		return BuildResult{}, err
 	}
 	return BuildResult{
 		commit:   commit,

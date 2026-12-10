@@ -133,6 +133,7 @@ func (c *Client) find(ctx context.Context, tag, sha, branch string) (rawBuild, b
 	const maxPages = 20
 	var best rawBuild
 	var have bool
+	branches := map[string]struct{}{}
 	for page := 1; page <= maxPages; page++ {
 		builds, totalPages, err := c.ListBuilds(ctx, tag, page, perPage)
 		if err != nil {
@@ -145,16 +146,42 @@ func (c *Client) find(ctx context.Context, tag, sha, branch string) (rawBuild, b
 			if _, err := result.ParseTimestamp(build.CreatedOn); err != nil {
 				return rawBuild{}, false, fmt.Errorf("created_on: %w", err)
 			}
+			if branch == "" {
+				branches[buildBranch(build)] = struct{}{}
+			}
 			if !have || newer(build, best) {
 				best = build
 				have = true
 			}
 		}
 		if len(builds) < perPage || (totalPages > 0 && page >= totalPages) {
+			if err := ambiguousBranch(branch, branches); err != nil {
+				return rawBuild{}, false, err
+			}
 			return best, have, nil
 		}
 	}
+	if err := ambiguousBranch(branch, branches); err != nil {
+		return rawBuild{}, false, err
+	}
+	if have {
+		return best, true, nil
+	}
 	return rawBuild{}, false, fmt.Errorf("build list was truncated after %d pages", maxPages)
+}
+
+func buildBranch(build rawBuild) string {
+	if build.BuildTriggerMetadata == nil || build.BuildTriggerMetadata.Branch == nil {
+		return ""
+	}
+	return *build.BuildTriggerMetadata.Branch
+}
+
+func ambiguousBranch(filter string, branches map[string]struct{}) error {
+	if filter != "" || len(branches) < 2 {
+		return nil
+	}
+	return errors.New("commit has builds on more than one branch; set --branch")
 }
 
 func matches(build rawBuild, sha, branch string) bool {

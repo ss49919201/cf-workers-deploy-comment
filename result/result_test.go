@@ -201,6 +201,15 @@ func TestNewBuildResult(t *testing.T) {
 	if _, err := New(commit, worker, "", runID, external, nil); err == nil {
 		t.Fatal("accepted a nil state")
 	}
+	if _, err := New(commit, worker, "", runID, external, Pending{}); err == nil {
+		t.Fatal("accepted a zero pending state")
+	}
+	if _, err := New(commit, worker, "", runID, external, Finished{}); err == nil {
+		t.Fatal("accepted a zero finished state")
+	}
+	if _, err := New(commit, worker, "not a url", runID, external, pending); err == nil {
+		t.Fatal("accepted a bad build url")
+	}
 	if _, err := ParseExternalID("has space"); err == nil {
 		t.Fatal("accepted an external id with a space")
 	}

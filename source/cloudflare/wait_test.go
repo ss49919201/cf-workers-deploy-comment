@@ -167,6 +167,50 @@ func TestWaitPicksNewestMatchingBranch(t *testing.T) {
 	}
 }
 
+func TestWaitRejectsAmbiguousBranch(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/accounts/" + testAccount + "/workers/scripts-search":
+			writeJSON(w, envelopeOK([]scriptJSON{{ID: testTag, ScriptName: testName}}))
+		case "/accounts/" + testAccount + "/builds/builds/latest":
+			writeJSON(w, envelopeOK(map[string]any{"builds": map[string]any{}}))
+		case "/accounts/" + testAccount + "/builds/workers/" + testTag + "/builds":
+			writeJSON(w, envelopeOK([]any{
+				buildAt(testUUID, testSHA, "preview", "stopped", "success", "2026-12-05T22:52:09Z"),
+				buildAt(otherUUID, testSHA, "main", "stopped", "success", "2026-12-05T23:00:00Z"),
+			}))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	_, err := Wait(context.Background(), testClient(srv), WaitConfig{
+		Worker:   testName,
+		SHA:      testSHA,
+		Timeout:  time.Minute,
+		Interval: time.Second,
+		Clock:    &fakeClock{now: time.Now()},
+	})
+	if err == nil || !strings.Contains(err.Error(), "more than one branch") {
+		t.Fatalf("error %v", err)
+	}
+}
+
+func TestCloudflareErrorBody(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		writeJSON(w, map[string]any{
+			"success": false,
+			"errors":  []any{map[string]any{"message": "Missing token from authorization header"}},
+		})
+	}))
+	defer srv.Close()
+	_, _, err := testClient(srv).Resolve(context.Background(), testName)
+	if err == nil || !strings.Contains(err.Error(), "Missing token") || !strings.Contains(err.Error(), "401") {
+		t.Fatalf("error %v", err)
+	}
+}
+
 func TestResolve(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()

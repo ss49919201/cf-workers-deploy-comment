@@ -148,6 +148,9 @@ func TestParseFixtures(t *testing.T) {
 			if got.Result.Worker().String() != "Workers Builds: rss-reader" {
 				t.Fatalf("worker %s", got.Result.Worker())
 			}
+			if got.Result.ExternalID().String() != "697e0b97-4c12-404d-bcd7-108758550395" {
+				t.Fatalf("external id %s", got.Result.ExternalID())
+			}
 			if got.Result.RunID().String() != "145859764416" && got.Result.RunID().String() != "145859541970" {
 				t.Fatalf("run id %s", got.Result.RunID())
 			}
