@@ -1,0 +1,20 @@
+{
+  "check_run": {
+    "id": "145859764416",
+    "name": "Workers Builds: rss-reader",
+    "status": "completed",
+    "conclusion": "exploded",
+    "head_sha": "e812e258fe329dd5a8777b1087bb9b02ae8586a0",
+    "details_url": "https://dash.cloudflare.com/build/1",
+    "started_at": "2026-12-05T22:51:22Z",
+    "completed_at": "2026-12-05T22:52:09Z",
+    "external_id": "697e0b97-4c12-404d-bcd7-108758550395",
+    "check_suite": { "head_branch": "main" },
+    "app": { "slug": "cloudflare-workers-and-pages" }
+  },
+  "repository": {
+    "name": "rss-reader",
+    "default_branch": "main",
+    "owner": { "login": "ss49919201" }
+  }
+}
